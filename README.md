@@ -1,31 +1,47 @@
-# CAP 931 | AI Sales Research Assistant (Multi-Agent)
+![SignalBrief | AI sales research](signalbrief.svg)
 
-**Live demo:** https://nasrin-sales-research.streamlit.app
+<p align="center"><strong>Khandoker Nasrin Ismet Ara</strong> · Per Scholas · AI Prompt Engineering</p>
+<p align="center"><a href="#quick-start">Run locally</a> &nbsp; · &nbsp; <a href="outputs/report_corporate_target_com_20261210_1346_rebuilt.md">Read a sample brief</a> &nbsp; · &nbsp; <a href="docs/TECHNICAL_DOCUMENTATION.md">Technical guide</a> &nbsp; · &nbsp; <a href="https://nasrin-sales-research.streamlit.app">Original live demo</a></p>
 
-**Real outputs (Target Corporation, live run Dec 8, 2026):** [report](outputs/target_120b.docx) · [evidence pack, 64 sources](outputs/target_120b.json) · [one-page brief](outputs/Khandoker_Nasrin_Ismet_Ara_CAP931_Sales_Report.docx) · [technical documentation](outputs/Khandoker_Nasrin_Ismet_Ara_CAP931_Technical_Documentation.docx)
+## What should I ask in the first meeting?
 
+SignalBrief helps a sales rep prepare for a conversation with a new account. Enter a product, prospect website, category, competitor URLs, value proposition and buyer role. The app turns public research into a downloadable brief with source IDs and discovery questions.
 
-A Streamlit prototype that helps a new sales representative prepare for a meeting. It takes six
-inputs about the product being sold and the prospect, researches **real public sources** (company
-website, newsroom, careers pages, SEC EDGAR filings, competitor pages), verifies every claim against
-the retrieved text, and produces a **one-page account brief** with traceable source IDs (S01, S02 …).
-It separates **confirmed facts** from **signals and hypotheses**, and reports missing information as
-"Not found in reviewed sources".
+**An example from the Target brief** · A 2021 announcement described Target’s choice of Teradata Vantage on AWS. That tells us what Target chose at the time. A good opening question would be *“How has your analytics platform changed since that rollout?”*
 
-## 1. Quick start (Windows / Git Bash, VS Code)
+| Account | Read the brief | Inspect the research |
+| --- | --- | --- |
+| Target | [Reviewed brief](outputs/report_corporate_target_com_20261210_1346_rebuilt.md) | [Evidence view](docs/screenshots/05_target_evidence_tab.jpg) |
+| Capital One | [Reviewed brief](outputs/report_www_capitalone_com_20261210_1411_reviewed.md) | [Claim review](docs/screenshots/13_capitalone_claims_tab.jpg) |
+
+The hosted demo and screenshots show the [original CAP 931 project](https://github.com/ismet60/Khandoker_Nasrin_Ismet_Ara_CAP_931). Run this edition locally to see the redesigned interface.
+
+## Quick start
+
+Install [uv](https://docs.astral.sh/uv/) and Git, then run these commands.
 
 ```shell
-cd nasrin_ismet_capstone
-code .
+git clone https://github.com/ismet60/signalbrief-ai.git
+cd signalbrief-ai
 uv sync
 uv run python -m streamlit run app.py
 ```
 
-Open <http://localhost:8501>. (`python -m streamlit` also works when Windows Smart App
-Control blocks the `streamlit.exe` launcher.) Choose **Offline demo** and click **Generate sales report** to see the
-full pipeline with fictional data (no API key, no network).
+Open [localhost:8501](http://localhost:8501). Keep **Offline demo** selected, leave the form empty and click **Generate sales report**. The fictional example runs without an API key. Open the evidence and claims tabs to see why a claim might need review.
 
-## 2. Live mode setup
+## How the research works
+
+```mermaid
+flowchart TD
+    A[Validate six inputs] --> B[Strategy research] & C[Technology research] & D[Competitor research]
+    B & C & D --> E[Check claims against sources]
+    E --> F[Draft the account brief]
+    F --> G[Review evidence and export]
+```
+
+The verifier compares key terms and quotations with retrieved text. A match can still refer to the wrong company or an outdated product. Check dates, names and source links before using a claim in a meeting.
+
+## Live mode setup
 
 ```shell
 cp .env.example .env
@@ -51,38 +67,7 @@ Command-line run without the UI (saves the report and an evidence pack in `outpu
 uv run python -m nasrin_ismet_capstone.evaluate run eval/account_1.json
 ```
 
-## 3. Architecture
-
-```mermaid
-flowchart TD
-    A[Streamlit form: 6 inputs + optional overview upload] --> B[Validate inputs<br/>URL format, empty fields, off-topic / injection text]
-    B --> C1[Strategy agent<br/>web_search · fetch_page · sec_filings]
-    C1 --> C2[Competitor agent<br/>web_search · fetch_page]
-    C2 --> C3[Leadership agent<br/>web_search · fetch_page · sec_filings]
-    C1 & C2 & C3 --> S[(Evidence store<br/>S01..Sn: URL, title, dates, excerpt, text)]
-    C3 --> V[Verifier - Python<br/>source IDs exist · source text supports claim · leaders named in source]
-    S --> V
-    V --> W[Writer agent - no tools<br/>verified claims only]
-    W --> R[Assembler - Python<br/>remove unverified citations · fill missing sections · real Sources table]
-    R --> U[Report, Evidence, Claims, Agent trace tabs<br/>Download .md / .docx / evidence .json]
-```
-
-| Stage | Type | What it does |
-|---|---|---|
-| Strategy agent | LangChain `create_agent` + tools | Prospect site, press releases, executive statements, 10-K, hiring signals |
-| Competitor agent | LangChain `create_agent` + tools | Learns competitor product names, searches for mentions with the prospect |
-| Leadership agent | LangChain `create_agent` + tools | Leaders relevant to the target role, with titles as written in the source |
-| Verifier | Deterministic Python | Rejects invented IDs, checks claim-to-source support, removes unmatched leaders |
-| Writer agent | LangChain `create_agent`, no tools | One-page brief from verified claims only |
-| Assembler | Deterministic Python | Citation check, required sections, Sources table built from the evidence store |
-
-**Orchestration choice.** The order of stages is a fixed Python controller (`workflow.py`), so the
-system is **not** an autonomous planner. Inside each research stage the agent decides which
-searches and pages to use (tool calling). Hand-offs are JSON validated by Pydantic (`models.py`).
-Specialists run sequentially to stay within Groq rate limits; one failed specialist produces a
-warning, but if all fail, or no source can be retrieved, the app shows an error instead of a report.
-
-## 4. Data sources and evidence rules
+## Data sources and evidence rules
 
 | Source | Tool | Notes |
 |---|---|---|
@@ -96,7 +81,7 @@ warning, but if all fail, or no source can be retrieved, the app shows an error 
 * A job posting mentioning a tool is a **signal** of requested skills, not proof of a purchase.
 * Missing competitors are reported as "not found in reviewed sources", never "does not use".
 
-## 5. Security and boundaries
+## Security and boundaries
 
 * **Read-only:** no emails, posts or external actions.
 * **SSRF protection** (`safety.py`): only public http(s) hosts on ports 80/443; private, loopback,
@@ -107,13 +92,13 @@ warning, but if all fail, or no source can be retrieved, the app shows an error 
 * **Secrets:** only in `.env` (git-ignored). Raw provider errors are not shown in the UI.
 * **Privacy:** no confidential customer data; the leadership agent excludes personal contact details.
 
-## 6. Tests and evaluation
+## Tests and evaluation
 
 ```shell
 uv run python -m unittest discover -s tests -v
 ```
 
-35 tests, no paid calls and no network: input validation, SSRF blocking, HTML extraction, stable
+The 41 offline tests cover input validation, SSRF blocking, HTML extraction, stable
 source IDs, tool failures, budgets, verifier accept/review/reject, invented sources and leaders,
 citation clean-up, report sections, .docx export, and a **full live-pipeline integration test** that
 runs the real LangChain agent graphs with a scripted model and mocked web pages.
@@ -130,10 +115,10 @@ uv run python -m nasrin_ismet_capstone.evaluate compare outputs/evidence_<name>.
 ("Tell me about this company") and saves a scored table in `outputs/experiments_<time>.md`.
 Test accounts are in `eval/`: a normal account, a second industry, and a missing-data case.
 
-## 7. Project layout
+## Project layout
 
 ```text
-nasrin_ismet_capstone/
+signalbrief-ai/
 ├── app.py                         Streamlit UI
 ├── test_connection.py             Groq chat + tool-calling check
 ├── eval/                          Test-account inputs
@@ -155,19 +140,7 @@ nasrin_ismet_capstone/
 └── tests/test_mvp.py
 ```
 
-## 8. Version control
-
-```shell
-git init -b main
-git check-ignore .env          # must print .env
-git add .
-git diff --cached --name-only  # confirm .env is NOT listed
-git commit -m "CAP 931 capstone: multi-agent sales research assistant"
-git remote add origin https://github.com/ismet60/Khandoker_Nasrin_Ismet_Ara_CAP_931.git
-git push -u origin main
-```
-
-## 9. Known limitations
+## Known limitations
 
 * Sites that need JavaScript or block bots return little text; the agent is told to try other sources.
 * The verifier checks that sources **support** claims by key-term overlap and quotes; it cannot
@@ -175,7 +148,7 @@ git push -u origin main
 * DuckDuckGo search can be rate-limited; a Tavily key gives more reliable results.
 * SEC filings cover US public companies only; private companies show "not a SEC filer".
 
-## 10. References
+## References
 
 [GroqCloud docs](https://console.groq.com/docs/overview) ·
 [Groq models](https://console.groq.com/docs/models) ·
@@ -183,3 +156,4 @@ git push -u origin main
 [LangChain Groq](https://docs.langchain.com/oss/python/integrations/chat/groq) ·
 [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) ·
 [Streamlit docs](https://docs.streamlit.io/) · [uv](https://docs.astral.sh/uv/)
+

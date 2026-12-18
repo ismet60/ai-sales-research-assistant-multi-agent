@@ -8,13 +8,27 @@ from nasrin_ismet_capstone.models import SalesInputs, example_inputs
 from nasrin_ismet_capstone.report import to_docx
 from nasrin_ismet_capstone.workflow import run_sales_workflow
 
-st.set_page_config(page_title="AI Sales Research Assistant", page_icon="📊", layout="wide")
-st.title("AI Sales Research Assistant")
-st.caption("CAP 931 capstone · Nasrin Ismet · Groq + LangChain multi-agent research + Streamlit")
+st.set_page_config(page_title="SignalBrief | Sales research", page_icon="📡", layout="wide")
+st.markdown("""
+<style>
+[data-testid="stMainBlockContainer"] {max-width:1160px;padding-top:4.5rem}
+.sb-banner {background:radial-gradient(circle at 93% 130%,#107568,transparent 48%),#0c2037;
+color:#fff;padding:clamp(20px,4vw,42px);border-radius:18px;margin-bottom:8px}
+.sb-banner small {font: bold 12px monospace;letter-spacing:2px;color:#8ef2ce}
+.sb-banner h1 {font-size:clamp(34px,5vw,56px);letter-spacing:-2px;color:white;padding:8px 0}
+.sb-banner span {color:#8ef2ce}
+.sb-banner p {margin:0;color:#e1f1f5;font-size:17px}
+[data-testid="stForm"],[data-testid="stMetric"] {border:1px solid #dbe6eb;background:#fff;
+border-radius:16px;padding:clamp(14px,2vw,26px)}
+[data-testid="stMetricValue"] {color:#09695e}
+</style>
+<div class="sb-banner"><small>CAP 931 &nbsp; / &nbsp; SALES RESEARCH</small>
+<h1>Signal<span>Brief</span></h1><p>Prepare for your next meeting with a one-page brief, source links and questions to ask.</p></div>
+""", unsafe_allow_html=True)
 
 with st.sidebar:
-    st.header("Execution mode")
-    mode = st.radio("Choose a mode", ["live", "demo"], format_func=lambda m: {
+    st.header("Research settings")
+    mode = st.radio("Choose a mode", ["demo", "live"], format_func=lambda m: {
         "demo": "Offline demo (fictional data, no API key)",
         "live": "Live research (Groq + public web; API charges may apply)"}[m])
     st.info("Live mode: three specialist agents search the public web, read pages and SEC filings, "
@@ -37,7 +51,11 @@ def _read_upload(upload) -> str:
 
 sample = example_inputs()
 with st.form("sales_form"):
-    st.subheader("Account information")
+    st.subheader("Meeting details")
+    if mode == "demo":
+        st.caption("Leave the company URL blank to use the complete fictional example. No API key required.")
+    else:
+        st.caption("Complete all six fields using public information only.")
     left, right = st.columns(2)
     with left:
         product_name = st.text_input("1. Product name *", placeholder=sample.product_name)
@@ -51,7 +69,7 @@ with st.form("sales_form"):
         value_proposition = st.text_area("5. Value proposition *", placeholder=sample.value_proposition, height=90)
         target_customer = st.text_input("6. Target customer (role) *", placeholder="Chief Data Officer")
     upload = st.file_uploader("Optional: product overview sheet (PDF, TXT or MD)", type=["pdf", "txt", "md"])
-    submitted = st.form_submit_button("Generate sales report", type="primary")
+    submitted = st.form_submit_button("Generate sales report", type="primary", width="stretch")
 
 if submitted:
     st.session_state.pop("result", None)
@@ -83,10 +101,10 @@ if submitted:
 # Results live in session_state so they survive Streamlit reruns (e.g. clicking download).
 result = st.session_state.get("result")
 if result is not None:
-    st.divider()
+    st.subheader("Research summary")
     accepted = sum(c.verification == "accepted" for c in result.claims)
     a, b, c, d = st.columns(4)
-    a.metric("Run mode", result.mode)
+    a.metric("Run mode", "Offline demo" if result.mode == "demo" else "Live research")
     b.metric("Sources retrieved", len(result.evidence))
     c.metric("Claims verified", f"{accepted}/{len(result.claims)}")
     d.metric("Tokens used", f"{result.tokens.get('total_tokens', 0):,}")
@@ -130,3 +148,4 @@ if result is not None:
         col3.download_button("Download evidence pack (.json)", file_name=f"evidence_{name}.json",
                              data=json.dumps(result.evidence_pack(), indent=2), mime="application/json",
                              help="Use with evaluate.py to compare models/prompts on the same evidence.")
+
