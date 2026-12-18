@@ -1,11 +1,11 @@
-![SignalBrief | AI sales research](signalbrief.svg)
+![AI Sales Research Assistant (Multi-Agent)](signalbrief.svg)
 
 <p align="center"><strong>Khandoker Nasrin Ismet Ara</strong> · Per Scholas · AI Prompt Engineering</p>
 <p align="center"><a href="#quick-start">Run locally</a> &nbsp; · &nbsp; <a href="outputs/report_corporate_target_com_20261210_1346_rebuilt.md">Read a sample brief</a> &nbsp; · &nbsp; <a href="docs/TECHNICAL_DOCUMENTATION.md">Technical guide</a> &nbsp; · &nbsp; <a href="https://nasrin-sales-research.streamlit.app">Original live demo</a></p>
 
 ## What should I ask in the first meeting?
 
-SignalBrief helps a sales rep prepare for a conversation with a new account. Enter a product, prospect website, category, competitor URLs, value proposition and buyer role. The app turns public research into a downloadable brief with source IDs and discovery questions.
+The **AI Sales Research Assistant (Multi-Agent)** helps a sales rep prepare for a conversation with a new account. Enter a product, prospect website, category, competitor URLs, value proposition and buyer role. The app turns public research into a downloadable brief with source IDs and discovery questions.
 
 **An example from the Target brief** · A 2021 announcement described Target’s choice of Teradata Vantage on AWS. That tells us what Target chose at the time. A good opening question would be *“How has your analytics platform changed since that rollout?”*
 
@@ -21,8 +21,8 @@ The hosted demo and screenshots show the [original CAP 931 project](https://gith
 Install [uv](https://docs.astral.sh/uv/) and Git, then run these commands.
 
 ```shell
-git clone https://github.com/ismet60/signalbrief-ai.git
-cd signalbrief-ai
+git clone https://github.com/ismet60/ai-sales-research-assistant-multi-agent.git
+cd ai-sales-research-assistant-multi-agent
 uv sync
 uv run python -m streamlit run app.py
 ```
@@ -118,7 +118,7 @@ Test accounts are in `eval/`: a normal account, a second industry, and a missing
 ## Project layout
 
 ```text
-signalbrief-ai/
+ai-sales-research-assistant-multi-agent/
 ├── app.py                         Streamlit UI
 ├── test_connection.py             Groq chat + tool-calling check
 ├── eval/                          Test-account inputs
@@ -156,4 +156,3 @@ signalbrief-ai/
 [LangChain Groq](https://docs.langchain.com/oss/python/integrations/chat/groq) ·
 [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) ·
 [Streamlit docs](https://docs.streamlit.io/) · [uv](https://docs.astral.sh/uv/)
-

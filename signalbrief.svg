@@ -1,11 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 286" width="1120" height="286">
-<title>SignalBrief – AI sales research</title>
+<title>AI Sales Research Assistant (Multi-Agent)</title>
 <defs><linearGradient id="bg"><stop stop-color="#0c2037"/><stop offset="1" stop-color="#104b50"/></linearGradient></defs>
 <rect width="1120" height="286" rx="20" fill="url(#bg)"/>
 <g font-family="Arial,sans-serif" fill="white">
-<text x="50" y="63" font-size="18" letter-spacing="4" fill="#8ef2ce" font-weight="bold">CAP 931  /  SALES RESEARCH</text>
-<text x="46" y="158" font-size="88" font-weight="bold" letter-spacing="-4">Signal<tspan fill="#8ef2ce">Brief</tspan></text>
-<text x="50" y="222" font-size="25" fill="#e1f1f5">From public sources to a one-page meeting brief</text>
+<text x="50" y="63" font-size="18" letter-spacing="4" fill="#8ef2ce" font-weight="bold">CAP 931  /  PER SCHOLAS</text>
+<text x="48" y="139" font-size="50" font-weight="bold" letter-spacing="-1.6">AI Sales Research Assistant</text>
+<text x="50" y="188" font-size="36" font-weight="bold" fill="#8ef2ce">(Multi-Agent)</text>
+<text x="50" y="242" font-size="25" fill="#e1f1f5">From public sources to a one-page meeting brief</text>
 <g transform="translate(915 143)" stroke="#8ef2ce" fill="none">
 <circle r="42" opacity=".23"/><circle r="82" opacity=".23"/><circle r="122" opacity=".23"/><circle r="162" opacity=".23"/><circle r="202" opacity=".23"/>
 <path d="M-192 0H192M0 -143V143" opacity=".25"/>

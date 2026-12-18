@@ -8,14 +8,14 @@ from nasrin_ismet_capstone.models import SalesInputs, example_inputs
 from nasrin_ismet_capstone.report import to_docx
 from nasrin_ismet_capstone.workflow import run_sales_workflow
 
-st.set_page_config(page_title="SignalBrief | Sales research", page_icon="📡", layout="wide")
+st.set_page_config(page_title="AI Sales Research Assistant (Multi-Agent)", page_icon="📡", layout="wide")
 st.markdown("""
 <style>
 [data-testid="stMainBlockContainer"] {max-width:1160px;padding-top:4.5rem}
 .sb-banner {background:radial-gradient(circle at 93% 130%,#107568,transparent 48%),#0c2037;
 color:#fff;padding:clamp(20px,4vw,42px);border-radius:18px;margin-bottom:8px}
 .sb-banner small {font: bold 12px monospace;letter-spacing:2px;color:#8ef2ce}
-.sb-banner h1 {font-size:clamp(34px,5vw,56px);letter-spacing:-2px;color:white;padding:8px 0}
+.sb-banner h1 {font-size:clamp(28px,4vw,44px);letter-spacing:-2px;color:white;padding:8px 0}
 .sb-banner span {color:#8ef2ce}
 .sb-banner p {margin:0;color:#e1f1f5;font-size:17px}
 [data-testid="stForm"],[data-testid="stMetric"] {border:1px solid #dbe6eb;background:#fff;
@@ -23,7 +23,7 @@ border-radius:16px;padding:clamp(14px,2vw,26px)}
 [data-testid="stMetricValue"] {color:#09695e}
 </style>
 <div class="sb-banner"><small>CAP 931 &nbsp; / &nbsp; SALES RESEARCH</small>
-<h1>Signal<span>Brief</span></h1><p>Prepare for your next meeting with a one-page brief, source links and questions to ask.</p></div>
+<h1>AI Sales Research Assistant <span style="display:inline-block;font-size:.68em;letter-spacing:-1px">(Multi-Agent)</span></h1><p>Prepare for your next meeting with a one-page brief, source links and questions to ask.</p></div>
 """, unsafe_allow_html=True)
 
 with st.sidebar:
@@ -148,4 +148,3 @@ if result is not None:
         col3.download_button("Download evidence pack (.json)", file_name=f"evidence_{name}.json",
                              data=json.dumps(result.evidence_pack(), indent=2), mime="application/json",
                              help="Use with evaluate.py to compare models/prompts on the same evidence.")
-
