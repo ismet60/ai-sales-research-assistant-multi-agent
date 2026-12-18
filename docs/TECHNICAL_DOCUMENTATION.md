@@ -1,9 +1,11 @@
 # Technical Documentation — AI Sales Research Assistant (CAP 931)
 
 **Author:** Nasrin Ismet · **Course:** AI Prompt Engineering 2026-CAX-255 · **Instructor:** Alexandros Karales
-**Repository:** https://github.com/ismet60/Khandoker_Nasrin_Ismet_Ara_CAP_931 · **Live app:** https://nasrin-sales-research.streamlit.app
+**Original repository:** https://github.com/ismet60/Khandoker_Nasrin_Ismet_Ara_CAP_931 · **Live app:** https://nasrin-sales-research.streamlit.app
 
-> Final version. All results below come from my live runs on December 8 and 10, 2026; files are in `outputs/`.
+> [Current setup and exercises](../README.md#quick-start) · [Practice worksheet](LEARNER_CHECKLIST.md)
+>
+> Historical capstone results. All results below come from my live runs on December 8 and 10, 2026; files are in `outputs/`.
 
 ---
 
@@ -51,7 +53,7 @@ Validation before any token is spent (`models.py`):
 
 ## 4. Architecture and multi-agent design
 
-See the Mermaid diagram in `README.md` §3 *(paste a rendered image into the template)*.
+See the [workflow diagram](../README.md#how-the-research-works).
 
 | Role | Implementation | Tools | Output contract |
 |---|---|---|---|
@@ -90,14 +92,14 @@ if the writer returns an incomplete report, an error is shown instead of a fake 
 
 ## 6. LLM selection and use
 
-**Selected model:** `openai/gpt-oss-120b` on GroqCloud (set in `.env` / Streamlit Secrets; `openai/gpt-oss-20b` is the code default and fallback). It supports tool calling, runs fast on Groq, and in my live runs it retrieved the most useful evidence (2024 Annual Report, Teradata press release) for a similar token cost to 20b.
+**Selected model:** `openai/gpt-oss-120b` on GroqCloud (set in `.env` / Streamlit Secrets; `openai/gpt-oss-20b` is the code default and fallback). It supports tool calling, runs fast on Groq, and in my live runs it retrieved the most useful evidence (2024 Annual Report, Teradata press release) in the recorded trial.
 
 Selection criteria (from the "Choose a model deliberately" slide): accuracy (correct facts and
-citations), latency per stage, cost (tokens), access (available on my Groq account, tool support).
+citations), latency per stage, token usage, access (available on my Groq account, tool support).
 
-### Experiments (same inputs, same evidence pack)
+### Early live runs with changing evidence
 
-Run: `uv run python -m nasrin_ismet_capstone.evaluate compare outputs/evidence_<name>.json`
+For a controlled comparison, see the [writer experiment](../README.md#step-6-compare-models-and-prompts).
 
 | # | Model | Writer prompt | Account | Sections | Citations / validity | Uncited bullets | Latency (s) | Tokens | My judgement |
 |---|---|---|---|---|---|---|---|---|---|
@@ -124,10 +126,9 @@ unsupported claim in production (a "2025 10-K" claim in the Target run).
 
 **Observations:** both models completed the full workflow on real companies. The two runs used
 different accounts, so they are not a controlled model comparison (the same-evidence experiment
-below is); they show that a full report costs roughly 85k–96k tokens, almost all input tokens from
-retrieved pages, which is about half of the free-tier daily limit for gpt-oss-120b. gpt-oss-20b
+below is). These runs used roughly 85k–96k total tokens each. gpt-oss-20b
 completed faster for competitors but its leadership agent failed to return valid JSON, while
-gpt-oss-120b completed all three agents without warnings. This supported keeping 120b as the default.
+gpt-oss-120b completed all three agents without warnings. This supported keeping 120b for the demo.
 
 ### Same-evidence writer experiment (Dec 10, 2026)
 
@@ -144,10 +145,10 @@ Full table: `outputs/experiments_20261210_1323.md`; the three reports: `outputs/
 - **Accuracy:** both constrained reports cited only real source IDs (100% validity). The baseline report had no citations and added facts that are in none of the sources (for example "$100B+ annual revenue", "data silos" and a list of "pain points").
 - **Relevance:** the constrained reports kept the required sales sections; the baseline produced a long generic table (551 words) that a sales representative could not verify.
 - **Latency and tokens:** gpt-oss-120b was faster (1.8 s vs 2.6 s) and used 33% fewer tokens (1,590 vs 2,369) for the same task.
-- **Cost:** on the free tier the cost was $0; at paid rates, cost scales with tokens, so 120b's shorter output offsets its higher per-token price for this task (check current prices at console.groq.com).
+- **Cost** — The recorded free-tier runs incurred no charge. Total tokens alone cannot establish a paid cost advantage. Use separate input and output counts and the rates for each model.
 - **Limitation found:** both constrained reports repeated "data-driven growth" from a claim that had passed the automated verifier but overstated its source. Key-term verification is not proof; human review corrected this in the final one-page brief.
 
-**Selection:** gpt-oss-120b with the constrained writer prompt: equal citation quality, fewer uncited bullets, fewer tokens and lower latency than 20b, and far more reliable than the baseline prompt.
+**Selection** — I chose the constrained GPT-OSS 120B writer for the original demo. It produced all six sections with fewer tokens in this trial. Citation validity measures whether an ID exists in the allowed set. A reviewer still needs to check the meaning, source quality and date of each claim.
 
 ### Prompt design
 
