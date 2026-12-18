@@ -141,20 +141,98 @@ The constrained 120B writer used **779 fewer tokens (32.9%)** in this comparison
 
 ## How the research works
 
+### System architecture
+
+**Live research** uses three research agents and one writer. A Python controller runs the specialists in a fixed order. Each specialist chooses its own searches and pages. All three save sources in the same evidence store.
+
+**Offline demo** uses fictional Example Corp records and a prepared draft. It runs the claim checks and builds a source table without web searches or model calls.
+
 ```mermaid
 flowchart TD
-    A[Validate six inputs] --> B[Strategy research] & C[Competitor research] & D[Leadership research]
-    B & C & D --> E[Screen claims against evidence]
-    E --> F[Write the account brief]
-    F --> G[Review sources and export]
+    A["Streamlit form"] --> B{"Inputs valid?"}
+    B -->|No| C["Show field error"]
+    B -->|Yes| D["1. Strategy"]
+    D --> E["2. Competitors"]
+    E --> F["3. Leadership"]
+    D -.-> S[("Shared evidence store")]
+    E -.-> S
+    F -.-> S
+    F --> V["Screen specialist results"]
+    S --> V
+    V --> W["Writer agent"]
+    W -->|Draft| R["Check citations and assemble brief"]
+    W -->|Rate limit after retries| P["Python fallback draft"]
+    P --> R
+    R --> U["Report, evidence, claims and trace"]
+    U --> X["Download report or evidence"]
+    U -.-> H["Human review before use"]
+    classDef agent fill:#103b50,stroke:#3a8995,color:#ffffff
+    classDef evidence fill:#106659,stroke:#329880,color:#ffffff
+    classDef review fill:#fff1cf,stroke:#c18c34,color:#563700
+    class D,E,F,W agent
+    class S,R evidence
+    class V,H review
 ```
 
-The diagram shows responsibilities. The controller runs specialists in sequence. A quotation or keyword match can still refer to a different company. Check whether the passage supports the full claim.
+Solid arrows show the live execution order. Dotted arrows show where agents save evidence and where a person can review the result. The interface allows downloads before review.
+
+### Agent responsibilities and tools
+
+| Stage | What it does | Tools or implementation |
+| --- | --- | --- |
+| Input validation | Checks six required fields, URL formats, duplicate prospect and competitor sites, and up to five competitor URLs. Screens for off-topic requests and prompt injection. A product overview in PDF, TXT or Markdown is optional. | [Streamlit form](app.py) and [input rules](src/nasrin_ismet_capstone/models.py) |
+| 1. Strategy | Looks for company priorities, public filings and hiring signals. | `web_search`, `fetch_page`, `sec_filings` |
+| 2. Competitors | Identifies competitor products and searches for evidence connecting them to the prospect. | `web_search`, `fetch_page` |
+| 3. Leadership | Looks for decision-makers relevant to the buyer role and records their published titles. | `web_search`, `fetch_page`, `sec_filings` |
+| Verifier | Checks citations, screens claim wording, validates leader names and searches the stored text for competitor mentions. | [Python checks](src/nasrin_ismet_capstone/verify.py) |
+| Writer | Receives accepted claims and claims needing review in separate lists, along with seller inputs, screened leaders, gaps, competitor checks and questions. It has no research tools. | [Agent definitions](src/nasrin_ismet_capstone/agents.py) and [prompts](src/nasrin_ismet_capstone/prompts.py) |
+| Report assembly | Removes citations outside the allowed set, fills missing sections and builds the Sources table from cited records. | [Report assembly](src/nasrin_ismet_capstone/report.py) and [controller](src/nasrin_ismet_capstone/workflow.py) |
+
+### Evidence and claim verification
+
+The [evidence store](src/nasrin_ismet_capstone/tools.py) assigns IDs such as `S01` within a run. Each specialist returns JSON that Pydantic validates against the [SpecialistOutput schema](src/nasrin_ismet_capstone/models.py). The verifier then looks up the cited IDs and compares each claim with the stored text.
+
+| Verifier result | Rule | What happens next |
+| --- | --- | --- |
+| `accepted` | A normalized quote of at least 12 characters matches, or key-term overlap reaches 60%. | The writer receives the claim in `verified_claims`. Check its context before use. |
+| `needs_review` | No qualifying quote matches and the best overlap is at least 35% but below 60%. | The writer receives the claim in `claims_needing_review`. Review the cited passage yourself. |
+| `rejected` | No known source ID remains, or neither matching rule passes. | The controller excludes the claim from both writer lists. |
+
+For a leader, the verifier looks for the name in a cited company or SEC source. Check the current job title and appointment date separately. **An accepted claim can still be wrong.** A passage may mention the right keywords while describing a different company, a past plan or a canceled purchase.
+
+### Orchestration and error handling
+
+The [workflow controller](src/nasrin_ismet_capstone/workflow.py) runs specialists sequentially to limit simultaneous requests. Here is how to interpret an incomplete run.
+
+| What happened | What the app does |
+| --- | --- |
+| One specialist fails | Records a warning and continues with the remaining research. |
+| All specialists fail or no public sources are retrieved | Stops and reports an error. |
+| No claims pass either screening threshold | Warns that the brief will focus on gaps. |
+| The writer remains rate-limited after retries | Python builds a fallback brief from the screened results and shows a warning. |
+| The draft has fewer than 200 characters or lacks a `#` marker | Stops before displaying the report. |
+| A usable draft lacks a required section | Adds a missing-information entry and warns the reader. |
+
+### Human review before a meeting
+
+1. In **Sales report**, choose one statement that could change your pitch. Copy its source ID.
+2. In **Evidence (sources)**, open that ID from the same run. Check the company, publisher, date and exact passage.
+3. In **Claims & verification**, read the decision and reason. In **Agent trace**, check which tools ran and what each specialist returned.
+4. Keep supported facts, qualify signals and remove unsupported claims. Turn unresolved assumptions into discovery questions.
+5. Download the brief as Markdown or Word. In live mode, save the JSON evidence pack alongside it so another reviewer can repeat your checks.
+
+**Try it with Target.** Find the 2021 Teradata announcement in the [reviewed brief](outputs/report_corporate_target_com_20261210_1346_rebuilt.md). It supports a historical selection. To learn about the current deployment, ask *“Which workloads still use that platform today?”*
 
 <details>
-<summary>View an example from the original Target run</summary>
+<summary>See the original Target evidence table and Capital One claim review</summary>
+
+**Target · Evidence sources**
 
 ![Target evidence table in the original Streamlit app](docs/screenshots/05_target_evidence_tab.jpg)
+
+**Capital One · Claims and verification**
+
+![Capital One claim decisions and reasons](docs/screenshots/13_capitalone_claims_tab.jpg)
 
 </details>
 
