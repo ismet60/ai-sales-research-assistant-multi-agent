@@ -3,69 +3,160 @@
 <p align="center"><strong>Khandoker Nasrin Ismet Ara</strong> · Per Scholas · AI Prompt Engineering</p>
 <p align="center"><a href="#quick-start">Run locally</a> &nbsp; · &nbsp; <a href="outputs/report_corporate_target_com_20261210_1346_rebuilt.md">Read a sample brief</a> &nbsp; · &nbsp; <a href="docs/TECHNICAL_DOCUMENTATION.md">Technical guide</a> &nbsp; · &nbsp; <a href="https://nasrin-sales-research.streamlit.app">Original live demo</a></p>
 
-## What should I ask in the first meeting?
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-Web_app-E44444?style=flat-square)
+![LangChain](https://img.shields.io/badge/LangChain-Groq-106659?style=flat-square)
+![Offline demo](https://img.shields.io/badge/Offline_demo-No_API_key-147967?style=flat-square)
 
-The **AI Sales Research Assistant (Multi-Agent)** helps a sales rep prepare for a conversation with a new account. Enter a product, prospect website, category, competitor URLs, value proposition and buyer role. The app turns public research into a downloadable brief with source IDs and discovery questions.
+# AI Sales Research Assistant (Multi-Agent)
 
-**An example from the Target brief** · A 2021 announcement described Target’s choice of Teradata Vantage on AWS. That tells us what Target chose at the time. A good opening question would be *“How has your analytics platform changed since that rollout?”*
+**What would you ask Target’s data team in a first meeting?** A 2021 announcement described Target’s choice of Teradata Vantage on AWS. Before assuming the same setup is still in place, ask *“Which workloads have moved since that rollout, and what drove those decisions?”*
 
-| Account | Read the brief | Inspect the research |
+In this lab you’ll generate a six-section sales brief, trace a claim to its source and turn uncertainty into a discovery question. Start with the fictional demo or explore the two reviewed accounts directly on GitHub.
+
+| Account | Meeting brief | Evidence pack | What to check |
+| --- | --- | --- | --- |
+| Target | [Read the brief](outputs/report_corporate_target_com_20261210_1346_rebuilt.md) | [Source data](outputs/evidence_corporate_target_com_20261210_1346.json) | [Dates and company names](docs/screenshots/05_target_evidence_tab.jpg) |
+| Capital One | [Read the brief](outputs/report_www_capitalone_com_20261210_1411_reviewed.md) | [Source data](outputs/evidence_www_capitalone_com_20261210_1411.json) | [Financial claims](docs/screenshots/13_capitalone_claims_tab.jpg) |
+
+The hosted demo and screenshots come from the [original CAP 931 submission](https://github.com/ismet60/Khandoker_Nasrin_Ismet_Ara_CAP_931). Run this edition locally for the redesigned interface.
+
+## What you will learn
+
+| Path | What you will do | What you need |
 | --- | --- | --- |
-| Target | [Reviewed brief](outputs/report_corporate_target_com_20261210_1346_rebuilt.md) | [Evidence view](docs/screenshots/05_target_evidence_tab.jpg) |
-| Capital One | [Reviewed brief](outputs/report_www_capitalone_com_20261210_1411_reviewed.md) | [Claim review](docs/screenshots/13_capitalone_claims_tab.jpg) |
-
-The hosted demo and screenshots show the [original CAP 931 project](https://github.com/ismet60/Khandoker_Nasrin_Ismet_Ara_CAP_931). Run this edition locally to see the redesigned interface.
+| [Review a report](docs/LEARNER_CHECKLIST.md) | Check a historical claim and a financial figure | Browser only |
+| [Run the demo](#quick-start) | Generate a brief, inspect rejected claims and export to Word | Python and uv |
+| [Research an account](#step-4-set-up-live-research) | Supply six inputs and collect public sources | Internet and Groq key |
+| [Compare writers](#step-6-compare-models-and-prompts) | Change one variable while holding evidence fixed | Groq model access |
 
 ## Quick start
 
-Install [uv](https://docs.astral.sh/uv/) and Git, then run these commands.
+### Step 1. Get the project
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Git](https://git-scm.com/downloads). In [VS Code](https://code.visualstudio.com/), select **Terminal → New Terminal**. Run each line once.
 
 ```shell
 git clone https://github.com/ismet60/ai-sales-research-assistant-multi-agent.git
 cd ai-sales-research-assistant-multi-agent
-uv sync
+```
+
+**Without Git** — select **Code → Download ZIP**, extract it, then use **File → Open Folder** in VS Code. Choose the folder containing `app.py` and `pyproject.toml`. Open a terminal there.
+
+### Step 2. Launch Streamlit
+
+The project supports Python 3.11–3.13. These commands use 3.12 even if your system defaults to a newer version. Initial installation needs internet access.
+
+```shell
+uv python install 3.12
+uv sync --python 3.12
 uv run python -m streamlit run app.py
 ```
 
-Open [localhost:8501](http://localhost:8501). Keep **Offline demo** selected, leave the form empty and click **Generate sales report**. The fictional example runs without an API key. Open the evidence and claims tabs to see why a claim might need review.
+Open the **Local URL** printed in the terminal, usually [localhost:8501](http://localhost:8501). Keep the terminal running. Use **Ctrl+C** to stop the server before entering more commands.
+
+### Step 3. Generate your first brief
+
+1. Keep **Offline demo** selected. Leave the form empty and click **Generate sales report**.
+2. Open **Sales report**. Find the six numbered sections for Example Corp. Look under **Gaps and limitations** for a rejected contract claim.
+3. In **Evidence (sources)**, find the three fictional records. Compare them with the three rows in **Claims & verification**. Which source would you need to confirm the Vendor A contract?
+4. Open **Agent trace**. The demo uses fixed examples, so you should see no live tool calls.
+5. Download the Markdown or Word report. Use the [practice worksheet and answer key](docs/LEARNER_CHECKLIST.md) to check your reasoning.
+
+**Check your installation** by running the offline tests from the same folder.
+
+```shell
+uv run python -m unittest discover -s tests -v
+```
+
+Expect **41 tests** and **OK** for this version. The integration test uses scripted model responses and simulated web pages.
+
+## Step 4. Set up live research
+
+> Live calls may incur charges. Use public information only. Keep keys in your local `.env` and review generated files before committing them. Git can track reports and evidence packs in `outputs/`.
+
+Copy `.env.example` once. Skip this step if you already have a working `.env`.
+
+**Windows PowerShell**
+
+```powershell
+Copy-Item .env.example .env
+```
+
+**Git Bash, macOS or Linux**
+
+```bash
+cp .env.example .env
+```
+
+Open `.env` in VS Code. Enter your [Groq key](https://console.groq.com/keys) and a tool-capable model available to your account. Set your SEC contact details for filing requests. Leave Tavily blank to use DuckDuckGo.
+
+```dotenv
+GROQ_API_KEY=replace_with_your_key
+GROQ_MODEL=openai/gpt-oss-20b
+TAVILY_API_KEY=
+SEC_USER_AGENT=Your Name your.email@example.com
+```
+
+Run `uv run python test_connection.py`. Look for **Chat OK** and **Tool calling OK** before restarting Streamlit with `uv run python -m streamlit run app.py`.
+
+## Step 5. Research Target
+
+Choose **Live research** and copy the [sample inputs](eval/account_1.json) below. DataNova is an example sales scenario. Treat the seller’s promises as claims to investigate.
+
+| Field | Example |
+| --- | --- |
+| Product name | DataNova Cloud Data Platform |
+| Prospect company URL | https://corporate.target.com |
+| Product category | Cloud data platform for analytics and AI |
+| Competitor URLs, one per line | https://www.snowflake.com<br>https://www.databricks.com |
+| Value proposition | Unify store, supply-chain and digital data in one governed cloud platform so analysts get trusted reports in minutes instead of days. |
+| Target customer | Chief Data Officer / VP of Data and Analytics |
+
+Click **Generate sales report**. Review warnings and open the cited pages. Confirm the organization, date and wording before keeping a claim. Download the report and the live **evidence pack (.json)** together. Repeat with [Capital One](eval/account_2.json) to explore another industry.
+
+**Terminal alternative** — the following command starts a new live run and saves the report and evidence under `outputs/`. Skip it if you already used the form and want to avoid another call.
+
+```shell
+uv run python -m nasrin_ismet_capstone.evaluate run eval/account_1.json
+```
+
+## Step 6. Compare models and prompts
+
+Reuse the saved Target evidence so changing web results cannot affect the comparison. This command makes three writer calls and requires access to both models.
+
+```shell
+uv run python -m nasrin_ismet_capstone.evaluate compare outputs/target_120b.json --models openai/gpt-oss-20b openai/gpt-oss-120b
+```
+
+Open the newest `experiments_*.md` summary and individual `experiment_*.md` drafts in `outputs/`. Compare your results with this **December 10, 2026** writer experiment.
+
+| Model | Prompt | Sections | Citations | Total tokens | Seconds |
+| --- | --- | ---: | ---: | ---: | ---: |
+| GPT-OSS 20B | Constrained | 6/6 | 4 | 2,369 | 2.6 |
+| GPT-OSS 120B | Constrained | 6/6 | 4 | 1,590 | 1.8 |
+| GPT-OSS 20B | Baseline | 0/6 | 0 | 1,780 | 1.6 |
+
+The constrained 120B writer used **779 fewer tokens (32.9%)** in this comparison. Both constrained drafts covered all six sections. One run per setting cannot establish consistent savings or factual accuracy. Use the [experiment worksheet](docs/LEARNER_CHECKLIST.md) to repeat runs, check claims independently and calculate costs from separate input and output counts.
 
 ## How the research works
 
 ```mermaid
 flowchart TD
-    A[Validate six inputs] --> B[Strategy research] & C[Technology research] & D[Competitor research]
-    B & C & D --> E[Check claims against sources]
-    E --> F[Draft the account brief]
-    F --> G[Review evidence and export]
+    A[Validate six inputs] --> B[Strategy research] & C[Competitor research] & D[Leadership research]
+    B & C & D --> E[Screen claims against evidence]
+    E --> F[Write the account brief]
+    F --> G[Review sources and export]
 ```
 
-The verifier compares key terms and quotations with retrieved text. A match can still refer to the wrong company or an outdated product. Check dates, names and source links before using a claim in a meeting.
+The diagram shows responsibilities. The controller runs specialists in sequence. A quotation or keyword match can still refer to a different company. Check whether the passage supports the full claim.
 
-## Live mode setup
+<details>
+<summary>View an example from the original Target run</summary>
 
-```shell
-cp .env.example .env
-```
+![Target evidence table in the original Streamlit app](docs/screenshots/05_target_evidence_tab.jpg)
 
-Edit `.env`:
-
-```dotenv
-GROQ_API_KEY=your_key_from_console.groq.com/keys
-GROQ_MODEL=openai/gpt-oss-20b
-TAVILY_API_KEY=            # optional; empty = DuckDuckGo search
-SEC_USER_AGENT=Your Name your.email@example.com
-```
-
-```shell
-uv run python test_connection.py      # checks chat + tool calling
-uv run python -m streamlit run app.py  # choose "Live research"
-```
-
-Command-line run without the UI (saves the report and an evidence pack in `outputs/`):
-
-```shell
-uv run python -m nasrin_ismet_capstone.evaluate run eval/account_1.json
-```
+</details>
 
 ## Data sources and evidence rules
 
@@ -92,61 +183,28 @@ uv run python -m nasrin_ismet_capstone.evaluate run eval/account_1.json
 * **Secrets:** only in `.env` (git-ignored). Raw provider errors are not shown in the UI.
 * **Privacy:** no confidential customer data; the leadership agent excludes personal contact details.
 
-## Tests and evaluation
+## Troubleshooting
 
-```shell
-uv run python -m unittest discover -s tests -v
-```
+| Symptom | What to try |
+| --- | --- |
+| Terminal cannot find uv or Git | Reopen VS Code after installation. Check `uv --version` and `git --version`. |
+| Missing app or project file | Open the extracted folder containing both `app.py` and `pyproject.toml`. |
+| Unsupported Python version | Repeat Step 2 with Python 3.12. |
+| Browser does not open | Copy the exact Local URL from the running terminal. |
+| Report still shows Example Corp | Select Live research and complete all six fields. |
+| Missing key or tool warning | Check the filename is `.env`, verify model access and repeat the connection test. |
+| Rate limit or empty sources | Wait for the provider’s retry window. Use a saved report meanwhile and record coverage gaps. |
+| No JSON download | Evidence pack downloads appear only after a live run. |
 
-The 41 offline tests cover input validation, SSRF blocking, HTML extraction, stable
-source IDs, tool failures, budgets, verifier accept/review/reject, invented sources and leaders,
-citation clean-up, report sections, .docx export, and a **full live-pipeline integration test** that
-runs the real LangChain agent graphs with a scripted model and mocked web pages.
+## Project files
 
-Model and prompt comparison on the **same evidence**:
-
-```shell
-uv run python -m nasrin_ismet_capstone.evaluate run eval/account_1.json
-uv run python -m nasrin_ismet_capstone.evaluate compare outputs/evidence_<name>.json \
-    --models openai/gpt-oss-20b openai/gpt-oss-120b
-```
-
-`compare` runs the constrained writer prompt on each model plus the baseline prompt
-("Tell me about this company") and saves a scored table in `outputs/experiments_<time>.md`.
-Test accounts are in `eval/`: a normal account, a second industry, and a missing-data case.
-
-## Project layout
-
-```text
-ai-sales-research-assistant-multi-agent/
-├── app.py                         Streamlit UI
-├── test_connection.py             Groq chat + tool-calling check
-├── eval/                          Test-account inputs
-├── outputs/                       Generated reports, evidence packs, experiments (git-ignored except demo)
-├── docs/
-│   ├── TECHNICAL_DOCUMENTATION.md Draft for the Per Scholas template
-│   └── LEARNER_CHECKLIST.md
-├── src/nasrin_ismet_capstone/
-│   ├── models.py                  Inputs + JSON hand-off contract (Pydantic)
-│   ├── safety.py                  URL / SSRF checks
-│   ├── tools.py                   Evidence store, web_search, fetch_page, sec_filings
-│   ├── prompts.py                 Specialist, writer and baseline prompts
-│   ├── agents.py                  LangChain agent definitions
-│   ├── verify.py                  Deterministic verification
-│   ├── report.py                  Sections, Sources table, .docx export
-│   ├── workflow.py                Controller + offline demo
-│   ├── evaluate.py                CLI runs and experiments
-│   └── config.py                  Groq configuration
-└── tests/test_mvp.py
-```
-
-## Known limitations
-
-* Sites that need JavaScript or block bots return little text; the agent is told to try other sources.
-* The verifier checks that sources **support** claims by key-term overlap and quotes; it cannot
-  prove a claim is true. A human must review the brief before a meeting.
-* DuckDuckGo search can be rate-limited; a Tavily key gives more reliable results.
-* SEC filings cover US public companies only; private companies show "not a SEC filer".
+| Start here | Purpose |
+| --- | --- |
+| [app.py](app.py) · [Dependencies](pyproject.toml) | Interface and Python environment |
+| [Workflow](src/nasrin_ismet_capstone/workflow.py) · [Prompts](src/nasrin_ismet_capstone/prompts.py) | Follow the agent sequence and inspect the instructions |
+| [Tools](src/nasrin_ismet_capstone/tools.py) · [Verifier](src/nasrin_ismet_capstone/verify.py) | Trace retrieval and claim decisions |
+| [Evaluation](src/nasrin_ismet_capstone/evaluate.py) · [Tests](tests/test_mvp.py) | Reproduce comparisons and inspect regression cases |
+| [Technical documentation](docs/TECHNICAL_DOCUMENTATION.md) · [Worksheet](docs/LEARNER_CHECKLIST.md) | Study the original experiments and record your own results |
 
 ## References
 
