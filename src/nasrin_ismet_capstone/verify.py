@@ -1,13 +1,16 @@
-"""Verification stage: deterministic Python checks, no LLM.
+"""Screening stage: deterministic Python checks, no LLM.
 
 A polished answer is not necessarily a correct one, so before the writer
-sees anything every claim is checked against the EvidenceStore:
+sees anything claims are screened against the EvidenceStore:
 
 1. Every cited source ID must exist (the model cannot invent sources).
-2. The cited source text must actually support the claim: the quote is found
-   in the source, or enough of the claim's key words appear in it.
+2. The cited source text must match the claim: the quote is found in the
+   source, or enough of the claim's key words appear in it.
 3. Leaders must appear by name in a cited source.
-4. Citations in the final report must point to verified sources.
+4. Citations in the final report must point to sources that passed screening.
+
+Limitation: this matches words, not meaning. A claim that says the OPPOSITE of
+its source can still be accepted, so a person must review claims before use.
 """
 from __future__ import annotations
 
@@ -158,7 +161,7 @@ def verify_outputs(outputs: list[SpecialistOutput], store: EvidenceStore, prospe
 
 
 def check_report_citations(report: str, allowed_ids: set[str]) -> tuple[str, list[str]]:
-    """Remove citations to sources that were not verified. Returns (report, removed IDs)."""
+    """Remove citations to sources that did not pass screening. Returns (report, removed IDs)."""
     from .report import normalize_citations
     report = normalize_citations(report)
     removed: list[str] = []

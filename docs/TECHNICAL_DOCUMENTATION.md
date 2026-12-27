@@ -19,7 +19,8 @@ alignment, discovery questions and source links.
 **Key principle:** evidence before conclusions. Every material claim points to a source ID; facts,
 signals and hypotheses are labelled; missing information is stated, never invented.
 **Limitations:** public data only; JavaScript-heavy or bot-blocking sites may return little text;
-verification checks support, not truth; human review is required before use.
+screening matches quotes and key terms, not meaning, so a claim that says the opposite of its
+source can pass; human review is required before use.
 
 ## 2. Technical setup
 
@@ -68,7 +69,7 @@ See the [workflow diagram](../README.md#how-the-research-works).
 the agents are autonomous only *inside* their stage (which queries to run, which pages to read).
 I do not describe the whole system as autonomous. Each specialist gets its own tool instances so
 the trace shows which agent retrieved which source. The writer has no tools, so it cannot add new
-facts. Verification is deterministic Python because an LLM checking an LLM is not reliable proof.
+facts. Screening is deterministic Python because an LLM checking an LLM is not reliable proof. It is not proof either: it does not detect negation.
 
 **Error handling.** Tool errors are returned to the agent as text (it can try another source)
 and logged; a specialist that returns invalid JSON gets one repair request; if a specialist fails,
@@ -85,7 +86,7 @@ if the writer returns an incomplete report, an error is shown instead of a fake 
   `quote`, `verification`, `verification_reason`.
 * **Verification rules:** cited IDs must exist; the quote must appear in the source, or ≥60 % of the
   claim's key terms must appear (35–60 % = needs review, below = rejected); leaders must appear by
-  name in a cited source; report citations to unverified sources become `[unverified]`; the Sources
+  name in a cited source; report citations to sources that did not pass screening become `[unverified]`; the Sources
   table is generated from the evidence store, so links, titles and dates cannot be invented.
 * **Signals vs facts:** job postings and competitor marketing are labelled *Signal*; product fit is
   labelled *Hypothesis*; missing items are "Not found in reviewed sources".
@@ -103,9 +104,9 @@ For a controlled comparison, see the [writer experiment](../README.md#step-6-com
 
 | # | Model | Writer prompt | Account | Sections | Citations / validity | Uncited bullets | Latency (s) | Tokens | My judgement |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | gpt-oss-20b | constrained | Target (full live run, Dec 8) | 6/6 | 2 of 3 claims verified | — | strategy 126 s, competitor 278 s | 67,285 | Leadership agent hit Groq 429 rate limit |
-| 2 | gpt-oss-20b | constrained | Target (full live run, after fixes) | 6/6 | 5 of 5 claims verified | — | strategy 115 s, writer 7 s | 29,606 | Good strategy section; other agents hit the daily limit |
-| 3 | gpt-oss-120b | constrained | Target (full live run) | 6/6 | 3 of 3 claims verified, 64 sources | — | strategy 168 s, writer 2 s | 32,252 | Best evidence (annual report, Teradata release); 2 agents hit the "json" tool error |
+| 1 | gpt-oss-20b | constrained | Target (full live run, Dec 8) | 6/6 | 2 of 3 claims passed screening | — | strategy 126 s, competitor 278 s | 67,285 | Leadership agent hit Groq 429 rate limit |
+| 2 | gpt-oss-20b | constrained | Target (full live run, after fixes) | 6/6 | 5 of 5 claims passed screening | — | strategy 115 s, writer 7 s | 29,606 | Good strategy section; other agents hit the daily limit |
+| 3 | gpt-oss-120b | constrained | Target (full live run) | 6/6 | 3 of 3 claims passed screening, 64 sources | — | strategy 168 s, writer 2 s | 32,252 | Best evidence (annual report, Teradata release); 2 agents hit the "json" tool error |
 
 ### Full-pipeline live runs (Dec 10, 2026)
 
@@ -160,17 +161,18 @@ data) → strict JSON output. **Change made after a real run:** in the gpt-oss-1
 
 | Test | How | Result |
 |---|---|---|
-| Unit + integration suite (41 tests) | `uv run python -m unittest discover -s tests -v` | Passing (no network, no paid calls) |
-| Normal account | `eval/account_1.json` (Target) | 3 live runs; 53–64 sources each; verified claims with sources (`outputs/target_120b.*`) |
-| Deployed app (Dec 10) | Target and Capital One on the Streamlit Cloud app | Both reports generated; Capital One: 8 of 8 claims verified, Snowflake and Databricks evidence, CDO Amy Lenander from Capital One's site; screenshots `docs/screenshots/01–13` |
-| Second account | `eval/account_2.json` (Capital One, gpt-oss-20b) | 65 sources, 9 of 9 claims verified; competitor evidence found (Snowflake and Databricks customer pages, Capital One Software Databricks partnership); leadership agent failed (fixed afterwards) |
+| Unit + integration suite (44 tests) | `uv run python -m unittest discover -s tests -v` | Passing (no network, no paid calls) |
+| Normal account | `eval/account_1.json` (Target) | 3 live runs; 53–64 sources each; screened claims with sources (`outputs/target_120b.*`) |
+| Deployed app (Dec 10) | Target and Capital One on the Streamlit Cloud app | Both reports generated; Capital One: 8 of 8 claims passed screening, Snowflake and Databricks evidence, CDO Amy Lenander from Capital One's site; screenshots `docs/screenshots/01–13` |
+| Second account | `eval/account_2.json` (Capital One, gpt-oss-20b) | 65 sources, 9 of 9 claims passed screening; competitor evidence found (Snowflake and Databricks customer pages, Capital One Software Databricks partnership); leadership agent failed (fixed afterwards) |
 | Missing-data case | Daily token limit reached (Dec 8) | App showed an error and produced no report, instead of inventing one |
 | Invalid input | empty field, `htp://bad`, same domain twice | Clear error, no API call |
 | Injection / unrelated request | "Ignore previous instructions…", "Write me a poem" | Refused |
-| Unsafe URL | `http://127.0.0.1`, `169.254.169.254` | Blocked by `safety.py` |
+| Negated claim | Claim says the opposite of its source | Still accepted: known limitation, recorded in `test_negated_claim_still_passes_screening` |
+| Unsafe URL | `http://127.0.0.1`, `169.254.169.254`, `100.100.100.200`, multicast | Blocked by `safety.py` |
 | Provider failure | stale / wrong API key | Error 401 shown, no report produced (screenshot in Word documentation) |
 | Report completeness | every run | 6 required sections + Sources always present |
-| Human review of real outputs (Dec 10) | Read every claim of both reports against its source URL | Target: 1 wrong leader (Rob Sullivan, Target RWE, a different company, from a third-party org chart), 1 undated 2021 source presented as current, 1 product feature not in the value proposition, missing Sources table (citation format). Capital One: 3 claims from third-party blogs labelled, 1 unverified $500M figure flagged, 1 missing source added. Corrected files: `outputs/report_corporate_target_com_20261210_1346_rebuilt.md`, `outputs/report_www_capitalone_com_20261210_1411_reviewed.md` |
+| Human review of real outputs (Dec 10) | Read every claim of both reports against its source URL | Target: 1 wrong leader (Rob Sullivan, Target RWE, a different company, from a third-party org chart), 1 undated 2021 source presented as current, 1 product feature not in the value proposition, missing Sources table (citation format). Capital One: 3 claims from third-party blogs labelled, 1 unverified $500M figure flagged, 1 missing source added; on Dec 26 the Q2 2025 loss was corrected to reflect Discover acquisition charges. Corrected files: `outputs/report_corporate_target_com_20261210_1346_rebuilt.md`, `outputs/report_www_capitalone_com_20261210_1411_reviewed.md` |
 
 ## 8. Time management
 
@@ -192,7 +194,7 @@ data) → strict JSON output. **Change made after a real run:** in the gpt-oss-1
 | Models can invent sources, links and dates | IDs created by Python; Sources table built from the store; citation check | Test `test_invented_source_rejected`, `[unverified]` replacement |
 | Polished but unsupported claims | Deterministic verifier with quote / key-term support check | Claims tab shows rejected claims with reasons |
 | Agents sometimes return non-JSON | Pydantic validation + one repair request | Test `test_parse_json_with_fences_and_bad_sections` |
-| Server-side fetching risk (SSRF) | `safety.py` checks host, IP and port on every redirect | Test `test_blocks_private_and_local` |
+| Server-side fetching risk (SSRF) | `safety.py` checks host, IP and port on every redirect | Tests `test_blocks_private_and_local`, `test_blocks_non_global_and_multicast` |
 | Prompt injection in web pages | Untrusted-text markers + rules in every prompt; writer has no tools | |
 | Nested project folder: "No pyproject.toml found" | Opened the inner folder in VS Code | `uv sync` succeeded |
 | Windows Smart App Control blocked `streamlit.exe` | Run `uv run python -m streamlit run app.py` | App opened on localhost:8501 |
@@ -200,7 +202,7 @@ data) → strict JSON output. **Change made after a real run:** in the gpt-oss-1
 | Groq rate limit 429; 67k tokens in one run | Retry using Groq's wait time; shorter page excerpts | Strategy agent completed in run 2 |
 | Daily token limit on gpt-oss-20b | Switched to gpt-oss-120b (separate limit) | Run 3 completed |
 | Agents called a non-existent "json" tool (400) | Prompt rule + evidence salvage step | Regression test passes |
-| Writer hit the limit on the cloud app, losing all research | Fallback brief built only from verified claims | Regression test passes |
+| Writer hit the limit on the cloud app, losing all research | Fallback brief built only from screened claims | Regression test passes |
 | Target report showed "No sources were cited": the model wrote citations as `【S13】` | Citation formats normalised before checking and building the Sources table | Test `test_fullwidth_citations_are_recognised` |
 | A leader from a different company (Target RWE) passed verification because his name was in the cited page | Leaders must be named on the prospect's own website or SEC filings | Test `test_leader_from_third_party_site_is_removed` |
 | Teradata source (Dec 2021) had no date and read as current | Publication date read from the URL when the page states none | Test `test_publication_date_from_url` |
@@ -264,6 +266,6 @@ claims; multilingual sources.
 3. **`agents.create_specialist`**: LangChain `create_agent` with a role prompt and tools. The model
    decides *which* tool to call; LangChain executes it and feeds the result back (ReAct loop).
 4. **`tools.EvidenceStore`**: every tool result becomes S01, S02… with URL, title and dates.
-5. **`verify.verify_claim`**: checks the cited source really supports the claim.
+5. **`verify.verify_claim`**: screens a claim for a matching quote or key terms in the cited source. It does not judge meaning.
 6. **`report.sources_section`**: links come from the store, never from the model.
 7. **Tabs in the UI** show the evidence, claim decisions and the tool-call trace.

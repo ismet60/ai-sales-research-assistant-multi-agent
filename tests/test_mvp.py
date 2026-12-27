@@ -78,7 +78,20 @@ class SafetyTests(unittest.TestCase):
                 check_public_url(url, resolve=False)
 
     def test_allows_public(self):
-        self.assertEqual(check_public_url("https://8.8.8.8/", resolve=False), "https://8.8.8.8/")
+        for url in ["https://8.8.8.8/", "https://[2606:4700:4700::1111]/"]:
+            self.assertEqual(check_public_url(url, resolve=False), url)
+
+    def test_blocks_non_global_and_multicast(self):
+        for url in ["http://100.100.100.200/latest/meta-data", "http://100.64.0.1/", "http://224.0.0.1/",
+                    "http://[ff0e::1]/", "http://[::127.0.0.1]/", "http://[::ffff:169.254.169.254]/"]:
+            with self.assertRaises(UnsafeURLError, msg=url):
+                check_public_url(url, resolve=False)
+
+    @patch("nasrin_ismet_capstone.safety.socket.getaddrinfo",
+           return_value=[(2, 1, 6, "", ("100.100.100.200", 0))])
+    def test_blocks_host_name_that_resolves_to_metadata_address(self, _dns):
+        with self.assertRaises(UnsafeURLError):
+            check_public_url("https://example.com/")
 
 
 class ToolTests(unittest.TestCase):
@@ -136,6 +149,18 @@ class VerifierTests(unittest.TestCase):
         claim = Claim(section="leadership", text="The CDO wants unified reporting.", source_ids=["S01"],
                       quote="will consolidate reporting across 900 stores")
         self.assertIn("Quote found", verify_claim(claim, self.store).verification_reason)
+
+    def test_negated_claim_still_passes_screening(self):
+        """Known limitation: screening matches words, not meaning, so a claim that says the
+        opposite of its source is accepted. Human review has to catch it. If the verifier
+        learns to detect negation, change the expected result here."""
+        negated = "Acme Retail will not migrate its analytics to a cloud data platform."
+        by_terms = Claim(section="strategy", text=negated, source_ids=["S01"], status="confirmed")
+        by_quote = by_terms.model_copy(update={"quote": "migrate its analytics to a cloud data platform"})
+        self.assertIn("key terms", verify_claim(by_terms, self.store).verification_reason)
+        self.assertIn("Quote found", verify_claim(by_quote, self.store).verification_reason)
+        for claim in (by_terms, by_quote):
+            self.assertEqual(verify_claim(claim, self.store).verification, "accepted")
 
     def test_unsupported_claim_rejected(self):
         claim = Claim(section="competitors", text="Acme signed a Databricks contract worth millions yesterday.",
@@ -422,7 +447,7 @@ class LiveWorkflowIntegrationTests(unittest.TestCase):
         result = run_sales_workflow(valid_form(), mode="live", model=SimpleNamespace(model_name="fake"),
                                     agent_factory=lambda n, m, s: create_specialist(n, _script(*scripts[n]), s),
                                     writer_factory=lambda _m: LimitedWriter())
-        self.assertIn("assembled directly from verified claims", result.report)
+        self.assertIn("assembled directly from screened claims", result.report)
         self.assertIn("migrate analytics to a cloud data platform. [S01]", result.report)
         self.assertIn("| S01 |", result.report)
         self.assertTrue(any("Writer unavailable" in w for w in result.warnings))

@@ -21,8 +21,10 @@ class UnsafeURLError(ValueError):
 
 def _ip_is_public(ip_text: str) -> bool:
     ip = ipaddress.ip_address(ip_text)
-    return not (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast
-                or ip.is_reserved or ip.is_unspecified)
+    # is_global also excludes shared address space (100.64.0.0/10), which holds the
+    # cloud metadata address 100.100.100.200. is_reserved stays because IPv6 forms that
+    # embed an IPv4 address, such as ::127.0.0.1, are reported as global.
+    return ip.is_global and not ip.is_multicast and not ip.is_reserved
 
 
 def check_public_url(url: str, *, resolve: bool = True) -> str:

@@ -12,6 +12,8 @@
 
 **What would you ask Target’s data team in a first meeting?** A 2021 announcement described Target’s choice of Teradata Vantage on AWS. Before assuming the same setup is still in place, ask *“Which workloads have moved since that rollout, and what drove those decisions?”*
 
+> **MVP prototype with human review.** This is not a fully verified research tool. Check every claim against its source before you use it.
+
 In this lab you’ll generate a six-section sales brief, trace a claim to its source and turn uncertainty into a discovery question. Start with the fictional demo or explore the two reviewed accounts directly on GitHub.
 
 | Account | Meeting brief | Evidence pack | What to check |
@@ -19,7 +21,7 @@ In this lab you’ll generate a six-section sales brief, trace a claim to its so
 | Target | [Read the brief](outputs/report_corporate_target_com_20261210_1346_rebuilt.md) | [Source data](outputs/evidence_corporate_target_com_20261210_1346.json) | [Dates and company names](docs/screenshots/05_target_evidence_tab.jpg) |
 | Capital One | [Read the brief](outputs/report_www_capitalone_com_20261210_1411_reviewed.md) | [Source data](outputs/evidence_www_capitalone_com_20261210_1411.json) | [Financial claims](docs/screenshots/13_capitalone_claims_tab.jpg) |
 
-The hosted demo and screenshots come from the [original CAP 931 submission](https://github.com/ismet60/Khandoker_Nasrin_Ismet_Ara_CAP_931). Run this edition locally for the redesigned interface.
+The hosted demo and screenshots come from the [original CAP 931 submission](https://github.com/ismet60/Khandoker_Nasrin_Ismet_Ara_CAP_931). Run this edition locally for the redesigned interface. The screenshots show the earlier label “Claims verified”, which means claims that passed screening.
 
 ## What you will learn
 
@@ -59,7 +61,7 @@ Open the **Local URL** printed in the terminal, usually [localhost:8501](http://
 
 1. Keep **Offline demo** selected. Leave the form empty and click **Generate sales report**.
 2. Open **Sales report**. Find the six numbered sections for Example Corp. Look under **Gaps and limitations** for a rejected contract claim.
-3. In **Evidence (sources)**, find the three fictional records. Compare them with the three rows in **Claims & verification**. Which source would you need to confirm the Vendor A contract?
+3. In **Evidence (sources)**, find the three fictional records. Compare them with the three rows in **Claims & screening**. Which source would you need to confirm the Vendor A contract?
 4. Open **Agent trace**. The demo uses fixed examples, so you should see no live tool calls.
 5. Download the Markdown or Word report. Use the [practice worksheet and answer key](docs/LEARNER_CHECKLIST.md) to check your reasoning.
 
@@ -69,7 +71,7 @@ Open the **Local URL** printed in the terminal, usually [localhost:8501](http://
 uv run python -m unittest discover -s tests -v
 ```
 
-Expect **41 tests** and **OK** for this version. The integration test uses scripted model responses and simulated web pages.
+Expect **44 tests** and **OK** for this version. The integration test uses scripted model responses and simulated web pages.
 
 ## Step 4. Set up live research
 
@@ -188,7 +190,7 @@ Solid arrows show the live execution order. Dotted arrows show where agents save
 | Writer | Receives accepted claims and claims needing review in separate lists, along with seller inputs, screened leaders, gaps, competitor checks and questions. It has no research tools. | [Agent definitions](src/nasrin_ismet_capstone/agents.py) and [prompts](src/nasrin_ismet_capstone/prompts.py) |
 | Report assembly | Removes citations outside the allowed set, fills missing sections and builds the Sources table from cited records. | [Report assembly](src/nasrin_ismet_capstone/report.py) and [controller](src/nasrin_ismet_capstone/workflow.py) |
 
-### Evidence and claim verification
+### Evidence and claim screening
 
 The [evidence store](src/nasrin_ismet_capstone/tools.py) assigns IDs such as `S01` within a run. Each specialist returns JSON that Pydantic validates against the [SpecialistOutput schema](src/nasrin_ismet_capstone/models.py). The verifier then looks up the cited IDs and compares each claim with the stored text.
 
@@ -198,7 +200,7 @@ The [evidence store](src/nasrin_ismet_capstone/tools.py) assigns IDs such as `S0
 | `needs_review` | No qualifying quote matches and the best overlap is at least 35% but below 60%. | The writer receives the claim in `claims_needing_review`. Review the cited passage yourself. |
 | `rejected` | No known source ID remains, or neither matching rule passes. | The controller excludes the claim from both writer lists. |
 
-For a leader, the verifier looks for the name in a cited company or SEC source. Check the current job title and appointment date separately. **An accepted claim can still be wrong.** A passage may mention the right keywords while describing a different company, a past plan or a canceled purchase.
+For a leader, the verifier looks for the name in a cited company or SEC source. Check the current job title and appointment date separately. **An accepted claim can still be wrong.** Screening matches words, not meaning, so a claim that says the opposite of its source can pass. A passage may mention the right keywords while describing a different company, a past plan or a canceled purchase.
 
 ### Orchestration and error handling
 
@@ -217,7 +219,7 @@ The [workflow controller](src/nasrin_ismet_capstone/workflow.py) runs specialist
 
 1. In **Sales report**, choose one statement that could change your pitch. Copy its source ID.
 2. In **Evidence (sources)**, open that ID from the same run. Check the company, publisher, date and exact passage.
-3. In **Claims & verification**, read the decision and reason. In **Agent trace**, check which tools ran and what each specialist returned.
+3. In **Claims & screening**, read the decision and reason. In **Agent trace**, check which tools ran and what each specialist returned.
 4. Keep supported facts, qualify signals and remove unsupported claims. Turn unresolved assumptions into discovery questions.
 5. Download the brief as Markdown or Word. In live mode, save the JSON evidence pack alongside it so another reviewer can repeat your checks.
 
@@ -230,7 +232,7 @@ The [workflow controller](src/nasrin_ismet_capstone/workflow.py) runs specialist
 
 ![Target evidence table in the original Streamlit app](docs/screenshots/05_target_evidence_tab.jpg)
 
-**Capital One · Claims and verification**
+**Capital One · Claims and screening**
 
 ![Capital One claim decisions and reasons](docs/screenshots/13_capitalone_claims_tab.jpg)
 
@@ -253,8 +255,9 @@ The [workflow controller](src/nasrin_ismet_capstone/workflow.py) runs specialist
 ## Security and boundaries
 
 * **Read-only:** no emails, posts or external actions.
-* **SSRF protection** (`safety.py`): only public http(s) hosts on ports 80/443; private, loopback,
-  link-local and cloud-metadata addresses are blocked, checked again on every redirect.
+* **SSRF protection** (`safety.py`): only http(s) hosts on ports 80/443 with globally routable addresses. Private,
+  loopback, link-local, shared (100.64.0.0/10), multicast and cloud-metadata addresses are blocked,
+  checked again on every redirect.
 * **Limits:** 15 s timeout, 5 MB download cap, 3 redirects, per-report search/fetch budgets.
 * **Untrusted content:** page text is wrapped in `BEGIN/END UNTRUSTED PAGE TEXT` markers and every
   prompt says to treat it as data. Form fields with injection or unrelated requests are rejected.
@@ -283,6 +286,12 @@ The [workflow controller](src/nasrin_ismet_capstone/workflow.py) runs specialist
 | [Tools](src/nasrin_ismet_capstone/tools.py) · [Verifier](src/nasrin_ismet_capstone/verify.py) | Trace retrieval and claim decisions |
 | [Evaluation](src/nasrin_ismet_capstone/evaluate.py) · [Tests](tests/test_mvp.py) | Reproduce comparisons and inspect regression cases |
 | [Technical documentation](docs/TECHNICAL_DOCUMENTATION.md) · [Worksheet](docs/LEARNER_CHECKLIST.md) | Study the original experiments and record your own results |
+
+## Credits and license
+
+Built on the CAP 931 Groq + LangChain starter by instructor **Alexandros Karales** (Per Scholas).
+
+Khandoker Nasrin Ismet Ara's original work is available under the [MIT License](LICENSE). The license does not cover the instructor's starter code, the Per Scholas template and logos in the Word files, or text quoted from third-party sources in `outputs/`. Those remain with their owners.
 
 ## References
 

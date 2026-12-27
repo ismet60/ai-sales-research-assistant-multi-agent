@@ -32,7 +32,7 @@ with st.sidebar:
         "demo": "Offline demo (fictional data, no API key)",
         "live": "Live research (Groq + public web; API charges may apply)"}[m])
     st.info("Live mode: three specialist agents search the public web, read pages and SEC filings, "
-            "a Python verifier checks every claim against its source, and a writer agent drafts the brief.")
+            "a Python verifier screens claims for matching quotes and key terms, and a writer agent drafts the brief.")
     st.markdown("**Scope:** sales account research only. Read-only. Do not enter confidential "
                 "customer or personal data.")
 
@@ -106,14 +106,15 @@ if result is not None:
     a, b, c, d = st.columns(4)
     a.metric("Run mode", "Offline demo" if result.mode == "demo" else "Live research")
     b.metric("Sources retrieved", len(result.evidence))
-    c.metric("Claims verified", f"{accepted}/{len(result.claims)}")
+    c.metric("Claims passing screening", f"{accepted}/{len(result.claims)}")
     d.metric("Tokens used", f"{result.tokens.get('total_tokens', 0):,}")
+    st.caption("Screening matches quotes and key terms, not meaning. Review each claim against its source before use.")
     st.caption(f"Model: `{result.model}` · Stage times (s): {result.timings or 'n/a'}")
     for warning in result.warnings:
         st.warning(warning)
 
     report_tab, evidence_tab, claims_tab, trace_tab = st.tabs(
-        ["📄 Sales report", "🔗 Evidence (sources)", "✅ Claims & verification", "🧭 Agent trace"])
+        ["📄 Sales report", "🔗 Evidence (sources)", "✅ Claims & screening", "🧭 Agent trace"])
     with report_tab:
         st.markdown(result.report)
     with evidence_tab:
