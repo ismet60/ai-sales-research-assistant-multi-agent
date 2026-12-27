@@ -1,6 +1,8 @@
 > **Evidence status:** statements marked [Sxx] are linked to a retrieved public source. *Signal* / *Hypothesis* items are interpretations, not facts. Generated with `openai/gpt-oss-20b` for a sales meeting about **DataNova Cloud Data Platform**. Review before use.
 
 > **Human review (Dec 10, 2026):** labelled three strategy claims that come from third-party blogs, marked the $500M AI figure as unverified, clarified that competitor evidence comes from vendor customer pages, and added the Capital One Software Databricks partnership source [S35].
+>
+> **Correction (Dec 26, 2026):** the earlier version read the Q2 2025 loss and Q3 profit as "stabilizing operations". Section 4 now explains the Discover acquisition charges. Source [R1] was added by the reviewer; it is not in the evidence pack.
 
 # Account Brief: Capital One  
 **Prepared for:** Chief Data Officer meeting · **Product:** DataNova Cloud Data Platform (Cloud data platform for analytics and AI)
@@ -22,7 +24,7 @@
 - **Hypothesis:** The value proposition of governed, auditable cloud analytics aligns with Capital One’s regulatory compliance focus, as evidenced by a 4.5 % stress capital buffer requirement effective Oct 1 2025. [S02]  
 - **Hypothesis:** Rapid experimentation across credit‑card and consumer‑banking platforms is supported by the company’s heavy AI investment and existing use of Snowflake and Databricks for data science and pipeline acceleration. [S09, S33, S36]  
 - **Hypothesis:** The need to maintain control over sensitive data while scaling analytics is reflected in the company’s emphasis on advanced data analytics to improve customer experience. [S10]  
-- **Signal:** Recent financials show a net loss of $4.3 B in Q2 2025 but a recovery with $3.2 B net income in Q3 2025, indicating a focus on stabilizing operations while pursuing growth. [S01, S03]
+- **Confirmed (reported results):** Capital One reported a $4.3 B net loss in Q2 2025 and $3.2 B net income in Q3 2025. [S01, S03] The Q2 loss was driven largely by accounting charges from the Discover acquisition, mainly an initial loan loss allowance of about $8.8 B before tax. [R1] Excluding adjusting items, Q2 earnings were $5.48 per share. [S01] Do not present the swing from Q2 to Q3 as an operational recovery.
 
 ## 5. Suggested discovery questions  
 - How does Capital One prioritize data governance and compliance when scaling cloud analytics for regulated teams?  
@@ -48,3 +50,4 @@
 | S33 | [Capital One si affida a Snowflake per la data science](https://www.snowflake.com/it/customers/all-customers/video/capital-one/) | web page | not stated | 2026-12-10 |
 | S35 | [Capital One Software Strengthens Partnership with Databricks / Capital One Software](https://www.capitalone.com/software/blog/capital-one-software-strengthens-partnership-with-databricks) | search result | not stated | 2026-12-10 |
 | S36 | [Transforming data pipelines to power faster credit decisions / Databricks](https://www.databricks.com/customers/capital-one) | search result | not stated | 2026-12-10 |
+| R1 | [Capital One Reports Second Quarter 2025 Net Loss of $4.3 Billion (Business Wire)](https://www.businesswire.com/news/home/20250718496027/en/) | added by reviewer | 2025-07-22 | 2026-12-26 |

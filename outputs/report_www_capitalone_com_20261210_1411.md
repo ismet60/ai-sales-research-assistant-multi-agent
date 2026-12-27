@@ -1,3 +1,5 @@
+> **Raw model output, kept unedited for comparison.** It contains known errors, including reading the Q2 2025 loss as an operational problem. Use the [reviewed brief](report_www_capitalone_com_20261210_1411_reviewed.md).
+
 > **Evidence status:** statements marked [Sxx] are linked to a retrieved public source. *Signal* / *Hypothesis* items are interpretations, not facts. Generated with `openai/gpt-oss-20b` for a sales meeting about **DataNova Cloud Data Platform**. Review before use.
 
 # Account Brief: Capital One  

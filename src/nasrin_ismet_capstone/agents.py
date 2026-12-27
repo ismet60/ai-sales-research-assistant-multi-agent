@@ -26,5 +26,5 @@ def create_specialist(name: str, model, store: EvidenceStore):
 def create_writer_agent(model, prompt: str = WRITER_PROMPT):
     from langchain.agents import create_agent
 
-    # No tools on purpose: the writer may only use verified claims.
+    # No tools on purpose: the writer may only use screened claims.
     return create_agent(model=model, tools=[], system_prompt=prompt, name="writer_agent")

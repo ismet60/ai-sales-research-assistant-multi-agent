@@ -2,8 +2,8 @@
 
 Every tool result is saved in an EvidenceStore and given a stable source ID
 (S01, S02, ...). The model never invents IDs, URLs, titles or dates: those
-come only from what a tool actually retrieved. The verifier later checks
-every claim against this store.
+come only from what a tool actually retrieved. The verifier later screens
+claims against this store.
 
 Tools exposed to the LangChain agents:
     web_search(query)              Tavily if TAVILY_API_KEY is set, else DuckDuckGo

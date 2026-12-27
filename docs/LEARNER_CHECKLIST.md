@@ -6,7 +6,7 @@ Use this worksheet with the offline demo and the saved reports. You can complete
 
 ## 1. Audit Example Corp
 
-- [ ] Generate the offline report. In **Claims & verification**, locate each statement below.
+- [ ] Generate the offline report. In **Claims & screening**, locate each statement below.
 - [ ] Find the matching row in **Evidence (sources)**. If the ID is missing, record that.
 - [ ] Decide what you could safely say to a buyer. Then compare your answer with the verifier’s reason.
 

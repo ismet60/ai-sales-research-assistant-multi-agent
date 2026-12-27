@@ -100,7 +100,7 @@ def to_docx(markdown: str) -> bytes:
 
 
 def fallback_brief(inputs: SalesInputs, verified: dict, competitor_check: list[str]) -> str:
-    """Deterministic brief built ONLY from verified claims, used when the writer model is
+    """Deterministic brief built ONLY from screened claims, used when the writer model is
     unavailable (for example a Groq daily token limit). No model call, no new facts."""
     from urllib.parse import urlsplit
 
@@ -117,7 +117,7 @@ def fallback_brief(inputs: SalesInputs, verified: dict, competitor_check: list[s
     lines = [f"# Account Brief: {host}",
              f"**Prepared for:** {inputs.target_customer} meeting \u00b7 **Product:** {inputs.product_name} "
              f"({inputs.product_category})", "",
-             "> The writer model was unavailable, so this brief was assembled directly from verified claims.", "",
+             "> The writer model was unavailable, so this brief was assembled directly from screened claims.", "",
              "## 1. Company strategy"]
     strategy = by_section[("strategy", "financials")] + by_section[("signals",)]
     lines += [f"- {label(c)}{c.text}{cite(c)}" for c in strategy] or ["- Not found in reviewed sources."]

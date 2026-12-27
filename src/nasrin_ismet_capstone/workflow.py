@@ -4,8 +4,8 @@
         strategy_agent   -> company strategy, filings, hiring signals
         competitor_agent -> competitor mentions
         leadership_agent -> relevant leaders
-    -> Verify (deterministic Python, verify.py)
-    -> Write  (writer agent, no tools, verified claims only)
+    -> Screen (deterministic Python, verify.py)
+    -> Write  (writer agent, no tools, screened claims only)
     -> Assemble (Python adds the real Sources table)
 
 The ORDER of stages is fixed Python code (a controller, not an autonomous
@@ -33,7 +33,7 @@ SPECIALIST_ORDER = ["strategy_agent", "competitor_agent", "leadership_agent"]
 STAGE_LABELS = {"strategy_agent": "Researching company strategy and filings",
                 "competitor_agent": "Researching competitor mentions",
                 "leadership_agent": "Researching leadership",
-                "verify": "Verifying claims against sources",
+                "verify": "Screening claims against sources",
                 "writer": "Writing the one-page brief"}
 
 
@@ -241,7 +241,7 @@ def _live_workflow(inputs, progress, agent_factory, writer_factory, model) -> Wo
     competitor_check = find_competitor_mentions(inputs.company_url, inputs.competitors, store)
     timings["verify"] = round(time.perf_counter() - started, 3)
     if not verified["accepted"] and not verified["needs_review"]:
-        warnings.append("No claim could be verified against its sources; the brief lists gaps only.")
+        warnings.append("No claim passed screening against its sources; the brief lists gaps only.")
 
     # ---- 3. Writer ------------------------------------------------------------------
     progress(STAGE_LABELS["writer"])
@@ -265,11 +265,11 @@ def _live_workflow(inputs, progress, agent_factory, writer_factory, model) -> Wo
         _add_usage(tokens, result["messages"])
         draft = message_text(result["messages"][-1]).strip()
     except Exception as exc:
-        # The research is already done and verified; do not throw it away because only the
-        # writer hit a provider limit. Build the brief from verified claims with Python.
+        # The research is already done and screened; do not throw it away because only the
+        # writer hit a provider limit. Build the brief from screened claims with Python.
         if not _is_rate_limit(exc):
             raise
-        warnings.append(f"Writer unavailable ({friendly_error(exc)}); brief assembled from verified claims.")
+        warnings.append(f"Writer unavailable ({friendly_error(exc)}); brief assembled from screened claims.")
         draft = fallback_brief(inputs, verified, competitor_check)
     timings["writer"] = round(time.perf_counter() - started, 1)
     if len(draft) < 200 or "#" not in draft:
@@ -280,7 +280,7 @@ def _live_workflow(inputs, progress, agent_factory, writer_factory, model) -> Wo
     allowed |= {sid for l in verified["leaders"] for sid in l.source_ids}
     draft, removed = check_report_citations(draft, allowed)
     if removed:
-        warnings.append(f"Removed citations to unverified sources: {', '.join(removed)}")
+        warnings.append(f"Removed citations to sources that did not pass screening: {', '.join(removed)}")
     draft, missing = ensure_sections(draft)
     if missing:
         warnings.append("Writer skipped sections (filled with 'Not found'): " + ", ".join(missing))
